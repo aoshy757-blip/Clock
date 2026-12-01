@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>PIXEL HOURGLASS</title>
+  <style>
+    body {
+      margin: 0;
+      background: #f8f9fa;
+      font-family: sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      color: #222;
+    }
+    h1 {
+      font-size: 18px;
+      margin: 0 0 4px 0;
+    }
+    p {
+      font-size: 12px;
+      color: #666;
+      margin: 0 0 12px 0;
+    }
+    canvas {
+      background: #fff;
+      border: 1px solid #ddd;
+    }
+    button {
+      margin-top: 14px;
+      padding: 8px 16px;
+      font-size: 13px;
+      cursor: pointer;
+      background: #fff;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+    button.active {
+      background: #222;
+      color: #fff;
+      border-color: #222;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>PIXEL HOURGLASS</h1>
+  
+  <canvas id="clock" width="620" height="420"></canvas>
+
+  <button id="demoBtn">Demo 600x: OFF</button>
+
+  <script>
+    const canvas = document.getElementById('clock');
+    const ctx = canvas.getContext('2d');
+    const demoBtn = document.getElementById('demoBtn');
+
+    let isDemo = false;
+    let totalSeconds = getNowSeconds();
+
+    function getNowSeconds() {
+      const now = new Date();
+      return now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
+    }
+
+    // 60xデモの切り替え
+    demoBtn.addEventListener('click', () => {
+      isDemo = !isDemo;
+      if (isDemo) {
+        demoBtn.textContent = 'Demo 600x: ON';
+        demoBtn.classList.add('active');
+      } else {
+        totalSeconds = getNowSeconds(); // 現在時刻に戻す
+        demoBtn.textContent = 'Demo 600x: OFF';
+        demoBtn.classList.remove('active');
+      }
+    });
+
+    // 時間帯ごとの色（朝：青、昼：オレンジ、夜：紺）
+    function getColor(hour) {
+      if (hour >= 6 && hour < 12) return '#4a90e2';
+      if (hour >= 12 && hour < 18) return '#f5a623';
+      return '#5c6bc0';
+    }
+
+    function drawClock() {
+      if (isDemo) {
+        totalSeconds = (totalSeconds + 600) % 86400; // 1秒ごとに60秒（1分）進む
+      } else {
+        totalSeconds = getNowSeconds();
+      }
+
+      const hour = Math.floor(totalSeconds / 3600);
+      const minute = Math.floor((totalSeconds % 3600) / 60);
+      const second = totalSeconds % 60;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      const cols = 6;
+      const size = 80;
+      const gap = 20;
+      const startX = 20;
+      const startY = 20;
+
+      for (let h = 0; h < 24; h++) {
+        const col = h % cols;
+        const row = Math.floor(h / cols);
+        const x = startX + col * (size + gap);
+        const y = startY + row * (size + gap);
+        const color = getColor(h);
+
+        if (h < hour) {
+          ctx.fillStyle = color;
+          ctx.fillRect(x, y, size, size);
+        } else if (h === hour) {
+          ctx.strokeStyle = '#222';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(x, y, size, size);
+
+          const step = size / 60;
+
+          ctx.fillStyle = color;
+          ctx.fillRect(x, y + size - minute * step, size, minute * step);
+
+          const currentRowY = y + size - (minute + 1) * step;
+          ctx.fillRect(x, currentRowY, second * step, step);
+
+          ctx.fillStyle = '#222';
+          ctx.fillRect(x + second * step, currentRowY, 3, 3);
+        } else {
+          ctx.strokeStyle = '#ddd';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(x, y, size, size);
+        }
+      }
+    }
+
+    drawClock();
+    setInterval(drawClock, 1000);
+  </script>
+
+</body>
+</html>
